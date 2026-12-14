@@ -13,7 +13,7 @@ A free, open-source LB Phone app for **QBCore** and **QBox** servers.
 [![QBox](https://img.shields.io/badge/QBox-supported-2ea44f?style=for-the-badge)](#-requirements)
 <br>
 [![Version](https://img.shields.io/badge/version-1.2.0-60D89D?style=flat-square)](CHANGELOG.md)
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Price](https://img.shields.io/badge/price-free-F3BC5C?style=flat-square)](#-installation)
 [![No escrow](https://img.shields.io/badge/escrow-none-lightgrey?style=flat-square)](#-why-employment)
 
@@ -45,7 +45,7 @@ server's economy.
   idempotent and survive a crash.
 - 🛡️ **Safe by default.** It starts in **observe mode** and pays nothing until
   you switch it on, so it never double-pays next to your current payroll.
-- 🔓 **Free and fully editable.** No escrow, no license keys, GPL-3.0.
+- 🔓 **Free and fully editable.** No escrow, no license keys, MIT licensed.
 
 <div align="center">
 <img src="docs/images/in-game.jpg" alt="Employment app open on LB Phone in-game on a FiveM QBCore server" width="100%">
@@ -119,11 +119,16 @@ server's economy.
 ## 📦 Installation
 
 1. **Download** the latest release from [Releases](../../releases/latest),
-   or clone the repo:
+   or clone the repo into a folder named `neon_employment`:
    ```bash
-   git clone https://github.com/<your-username>/neon_employment.git
+   git clone https://github.com/Mr-Dx-DEV/Employment-LB-Phone.git neon_employment
    ```
-2. Put it in your `resources` folder. **Keep the folder name `neon_employment`.**
+2. Put the `neon_employment` folder in your `resources` folder.
+
+   > [!WARNING]
+   > The folder **must** be named `neon_employment`. Exports, ACE permissions
+   > and `ensure` use this name. If you used **Code → Download ZIP**, rename
+   > `Employment-LB-Phone-main` to `neon_employment`.
 3. Add it to `server.cfg` **after** your framework, ox_lib, oxmysql and
    lb-phone:
    ```cfg
@@ -228,7 +233,7 @@ Yes. Everything is in `config/config.lua`, and the full UI source is in
 <details>
 <summary><b>Is it really free?</b></summary>
 
-Yes. It is free and open source under GPL-3.0, with no escrow and no license
+Yes. It is free and open source under the MIT license, with no escrow and no license
 key.
 </details>
 
@@ -242,9 +247,8 @@ owners find it.
 
 ## 📄 License
 
-Released under the [GNU General Public License v3.0](LICENSE). You may use,
-change and share it, including on commercial servers. If you share a modified
-version, you must publish its source under the same license.
+Released under the [MIT License](LICENSE). You may use, change and share it,
+including on commercial servers, as long as you keep the copyright notice.
 
 <div align="center">
 
