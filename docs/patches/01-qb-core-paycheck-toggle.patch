@@ -1,0 +1,35 @@
+neon_employment patch 01 - make qb-core's paycheck loop switchable
+=================================================================
+
+Target  : qb-core 1.3.0 (resources/[qb]/qb-core)
+Files   : config.lua, server/functions.lua
+Effect  : adds QBCore.Config.Money.PayCheckEnabled, driven by the convar
+          `qb_paycheck_enabled` (default "true" = unchanged behaviour).
+          With `set qb_paycheck_enabled "false"` the loop keeps ticking but
+          pays nothing, so exactly one payroll engine runs.
+Safe    : with the convar unset or "true" qb-core behaves exactly as before.
+Revert  : remove the added lines (or restore the backup you took).
+
+DO NOT apply automatically. Review, back up qb-core, then apply by hand or with
+`patch -p1` from the resources/[qb] directory.
+
+--- a/qb-core/config.lua
++++ b/qb-core/config.lua
+@@ -12,3 +12,4 @@
+ QBCore.Config.Money.MinusLimit = -5000                                   -- The maximum amount you can be negative
+ QBCore.Config.Money.PayCheckTimeOut = 50                                 -- The time in minutes that it will give the paycheck
+ QBCore.Config.Money.PayCheckSociety = false                              -- If true paycheck will come from the society account that the player is employed at, requires qb-management
++QBCore.Config.Money.PayCheckEnabled = GetConvar('qb_paycheck_enabled', 'true') == 'true' -- neon_employment patch 01: set qb_paycheck_enabled "false" to hand payroll to neon_employment
+--- a/qb-core/server/functions.lua
++++ b/qb-core/server/functions.lua
+@@ -407,4 +407,10 @@
+
+ function PaycheckInterval()
++    -- neon_employment patch 01: re-read every cycle so the state is always current
++    QBCore.Config.Money.PayCheckEnabled = GetConvar('qb_paycheck_enabled', 'true') == 'true'
++    if not QBCore.Config.Money.PayCheckEnabled then
++        SetTimeout(QBCore.Config.Money.PayCheckTimeOut * (60 * 1000), PaycheckInterval)
++        return
++    end
+     if not next(QBCore.Players) then
+         SetTimeout(QBCore.Config.Money.PayCheckTimeOut * (60 * 1000), PaycheckInterval) -- Prevent paychecks from stopping forever once 0 players

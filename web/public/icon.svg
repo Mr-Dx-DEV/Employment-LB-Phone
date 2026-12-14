@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- neon_employment app icon (original artwork). Dark rounded square,
+       white briefcase, green paycheck-progress ring with an open segment. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#202023"/>
+      <stop offset="1" stop-color="#0d0d0f"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ce6b0"/>
+      <stop offset="1" stop-color="#3fbf80"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#60d89d" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#60d89d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="112.5" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3"/>
+  <circle cx="256" cy="256" r="190" fill="url(#glow)"/>
+
+  <!-- ring: track + 82% progress, starting at 12 o'clock, clockwise -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="26"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="url(#ring)" stroke-width="26"
+          stroke-linecap="round" stroke-dasharray="773 943" transform="rotate(-90 256 256)"/>
+
+  <!-- briefcase -->
+  <path d="M222 216v-14a18 18 0 0 1 18-18h32a18 18 0 0 1 18 18v14" fill="none" stroke="#ffffff" stroke-width="17" stroke-linejoin="round"/>
+  <rect x="170" y="214" width="172" height="124" rx="26" fill="#ffffff"/>
+  <rect x="170" y="262" width="172" height="9" fill="#151517" opacity="0.9"/>
+  <rect x="242" y="252" width="28" height="28" rx="7" fill="#ffffff" stroke="#151517" stroke-width="7"/>
+</svg>

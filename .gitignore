@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Local previews and logs
+web/.mock-dist/
+*.log
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
