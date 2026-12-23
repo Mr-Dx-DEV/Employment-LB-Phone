@@ -1,5 +1,6 @@
 // Runs the real neon_employment payroll code under fengari (Lua 5.3 VM in JS).
 // Usage: node run.js <resource dir>
+process.env.TZ = 'UTC'
 const fs = require('fs')
 const path = require('path')
 const { lua, lauxlib, lualib, to_luastring } = require('fengari')
@@ -26,6 +27,8 @@ const files = [
   [res, 'server/society.lua'],
   [res, 'server/cycles.lua'],
   [res, 'server/payroll.lua'],
+  [res, 'server/summary.lua'],
+  [res, 'server/exports.lua'],
   [here, 'fakes.lua'],
   [here, 'tests.lua'],
 ]

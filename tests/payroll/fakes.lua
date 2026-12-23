@@ -114,7 +114,7 @@ function Sessions.Touch() end
 function Sessions.Close(st) st.session = nil end
 function Sessions.ActiveSeconds() return 0 end
 SUMMARY_TOUCHES = 0
-Summary = { Touch = function() SUMMARY_TOUCHES = SUMMARY_TOUCHES + 1 end }
+Summary = { Touch = function() SUMMARY_TOUCHES = SUMMARY_TOUCHES + 1 end, DateOf = Summary.DateOf }
 Stats = { Invalidate = function() end }
 NOTIFY = {}
 Sync = {

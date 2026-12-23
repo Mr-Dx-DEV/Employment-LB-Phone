@@ -33,6 +33,16 @@ Settled statistics: `{ today, yesterday, thisWeek, lastWeek, thisMonth, allTime,
 `mode` is `disabled`, `observe` or `managed`. `status` is `disabled`, `observe`,
 `awaiting_activation`, `blocked`, `suspended` or `active`.
 
+### `GetPayCycle(source)`
+Added in 1.3.0. `{ status, timing, nextPayAt, intervalSeconds, amount, kind }`
+or `nil`. `timing` is `exact` (managed), `estimated` (observe) or `unknown`;
+`nextPayAt` is a Unix time or `nil`. `amount` is a preview, not a promise.
+
+### `GetReportingDay()`
+Added in 1.3.0. `{ date, utcOffsetMinutes, timezone }`: today's date
+(`YYYY-MM-DD`) in the reporting time zone, as used in
+`neon_employment_daily_earnings`.
+
 ### `RefreshPlayer(source)`
 Pushes fresh data to the player's app (if open) and checks for job changes, which
 may send the job events below. Call it after hiring or firing someone in
@@ -62,7 +72,7 @@ Requires the ACE `neon_employment.admin` (or the server console).
 
 ## Server events
 
-Added in 1.3.0. Other server resources can listen to these. Every event has one
+Added in 1.3.0. Other server resources can listen to these. The events in this table have one
 table argument with `source`, `citizenid` and `at` (Unix time), plus:
 
 | Event | Extra fields |
@@ -75,6 +85,14 @@ table argument with `source`, `citizenid` and `at` (Unix time), plus:
 | `neon_employment:server:employmentRemoved` | `job, jobLabel, grade` (the last known grade) |
 | `neon_employment:server:gradeUpdated` | `job, jobLabel, grade, previousGrade` |
 | `neon_employment:server:primaryJobSwitched` | `job, jobLabel, previousJob` |
+
+Two more events are not about one player's session. Their table has `action`,
+`actor`, `citizenid` (may be `nil`), `detail` and `at`, but no `source`:
+
+| Event | When |
+|---|---|
+| `neon_employment:server:adminAction` | A staff command changed something. `actor` is `admin:<name>` |
+| `neon_employment:server:payrollSuspended` | Managed payroll stopped itself; `detail.reason` says why |
 
 ```lua
 AddEventHandler('neon_employment:server:clockedIn', function(data)

@@ -805,5 +805,50 @@ test('events: clock in and out follow the duty session', function()
     if not ok then error(err, 0) end
 end)
 
+test('events: staff actions and a suspension are reported, player actions are not', function()
+    Audit.Log('clock_in', 1, 'A', { job = 'taxi' })
+    Audit.Log('cycle_opened', 1, 'A', {}, 'system')
+    eq(#emitted(), 0, 'normal records are not reported')
+
+    Audit.Log('paycheck_resolved', nil, 'A', { id = 4, verdict = 'paid', token = 'x' }, 'admin:Neon')
+    local e = emitted('adminAction')
+    eq(#e, 1, 'one staff event')
+    eq(e[1].actor, 'admin:Neon', 'actor')
+    eq(e[1].citizenid, 'A', 'citizen id')
+    eq(e[1].detail.id, 4, 'detail')
+    eq(e[1].detail.token, nil, 'secrets are removed')
+
+    Payroll.Suspend('framework paycheck detected')
+    eq(#emitted('payrollSuspended'), 1, 'suspension')
+    eq(emitted('payrollSuspended')[1].detail.reason, 'framework paycheck detected', 'reason')
+end)
+
+test('events: staff actions are reported with the audit log switched off', function()
+    ServerConfig.Audit.Enabled = false
+    Audit.Log('payroll_resumed', nil, nil, {}, 'admin:console')
+    ServerConfig.Audit.Enabled = true
+    eq(#emitted('adminAction'), 1, 'reported')
+end)
+
+test('exports: pay cycle and reporting day', function()
+    local st = addPlayer(1, 'A', 'mechanic', 1, true)
+    local c = OWN_EXPORTS.GetPayCycle(1)
+    eq(c.timing, 'exact', 'timing')
+    eq(c.nextPayAt, st.cycle.dueAt, 'due time')
+    eq(c.intervalSeconds, 420, 'interval')
+    check(c.amount > 0, 'amount')
+    eq(OWN_EXPORTS.GetPayCycle(99), nil, 'unknown player')
+    PLAYERS[1].citizenid = 'B'
+    eq(OWN_EXPORTS.GetPayCycle(1), nil, 'another character on the source')
+
+    local offset = ServerConfig.Reporting.UtcOffsetMinutes
+    NOW = 1765411200 -- 2025-12-11 00:00 UTC
+    ServerConfig.Reporting.UtcOffsetMinutes = -60
+    eq(OWN_EXPORTS.GetReportingDay().date, '2025-12-10', 'day before UTC midnight')
+    ServerConfig.Reporting.UtcOffsetMinutes = 360
+    eq(OWN_EXPORTS.GetReportingDay().date, '2025-12-11', 'day after')
+    ServerConfig.Reporting.UtcOffsetMinutes = offset
+end)
+
 print(('%d checks passed, %d failed, %d scenarios'):format(T.passed, T.failed, #T.names))
 if T.failed > 0 then error('tests failed', 0) end

@@ -220,6 +220,7 @@ handlers.clockout = function(src, args)
     local target = tonumber(args[2])
     if not target or not State.Get(target) then return reply(src, L('player_not_found')) end
     local ok, msg = Duty.ClockOut(target, { force = true, reason = 'admin' })
+    Audit.Log('admin_clock_out', target, Bridge.GetCitizenId(target), { ok = ok }, Audit.AdminActor(src))
     reply(src, ('%s: %s'):format(ok and 'ok' or 'failed', msg or ''))
 end
 

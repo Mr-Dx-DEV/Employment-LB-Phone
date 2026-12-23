@@ -24,6 +24,23 @@ function Events.Emit(name, st, data)
     if not ok then Utils.Error(('event "%s" failed: %s'):format(name, err)) end
 end
 
+---Report audit records that staff may want to see elsewhere (server/audit.lua).
+---`detail` is already sanitized; listeners get their own copy.
+function Events.Audit(action, citizenid, detail, actor)
+    local name
+    if actor:sub(1, 6) == 'admin:' then
+        name = 'adminAction'
+    elseif action == 'payroll_suspended' then
+        name = 'payrollSuspended'
+    else
+        return
+    end
+    local ok, err = pcall(TriggerEvent, 'neon_employment:server:' .. name, {
+        action = action, actor = actor, citizenid = citizenid, detail = detail or {}, at = os.time(),
+    })
+    if not ok then Utils.Error(('event "%s" failed: %s'):format(name, err)) end
+end
+
 ---------------------------------------------------------------------------
 -- Employment changes
 ---------------------------------------------------------------------------
