@@ -4,7 +4,7 @@ Read this first before changing anything. It explains what the resource is, how 
 is built, the rules the owner set, what is verified, what is not, and what is
 still to do.
 
-- Resource: `resources/[neon]/neon_employment`, version 1.2.0
+- Resource: `resources/[neon]/neon_employment`, version 1.3.0
 - Product: "Employment", subtitle "Los Santos Labor Office", developer Tanvir Anjum Neon
 - What it is: an LB Phone custom app for multijob, duty and payroll, with a Lua
   backend, a React/TypeScript/Vite UI and SQL migrations. No escrow.
@@ -67,6 +67,7 @@ bridge/server/      framework adapters: init.lua (stubs), qb.lua (used here), qb
 server/db.lua       oxmysql wrapper, install/migrations (schema v2), meta table
 server/audit.lua    sanitised audit log (blocks secret-like keys)
 server/state.lua    per-player state (src, cid, session, cycle, locks)
+server/events.lua    server events for other resources (never net events)
 server/membership.lua  job list from bridge memberships (never its own table)
 server/sessions.lua duty sessions (follow real framework duty, from any resource)
 server/restrictions.lua clock-in rules (locations, radius, minGrade, alive, cuffs, custom validator)
@@ -120,8 +121,8 @@ docs/               INSTALLATION, INTEGRATION, SECURITY, TESTING, EXPORTS, AUDIT
 |---|---|
 | UI build (runs `tsc` + vite) | `cd web && npm ci && npm run build`, then delete `web/node_modules` |
 | Browser preview with mock data | `cd web && npm run dev` (the mock is compiled out of production builds) |
-| Payroll logic tests | `cd tests/payroll && npm i && node run.js ../..`; expected `1152 checks passed, 0 failed, 45 scenarios` |
-| Lua syntax | any Lua 5.4 parser (luaparse was used); 35 files must parse |
+| Payroll logic tests | `cd tests/payroll && npm i && node run.js ../..`; expected `1191 checks passed, 0 failed, 54 scenarios` |
+| Lua syntax | any Lua 5.4 parser (luaparse was used); all files must parse |
 
 Windows/PowerShell note: paths contain `[ ]`, so use `-LiteralPath`.
 
@@ -181,15 +182,10 @@ Windows/PowerShell note: paths contain `[ ]`, so use `-LiteralPath`.
 ## 6. Pending work (requested by the owner, not done yet)
 
 Ordered by priority:
-1. **Docs cleanup:** write `docs/PAYROLL.md`; fix stale names in INTEGRATION,
-   SECURITY, TESTING and TROUBLESHOOTING (old: Engine 'neon', IntervalMinutes,
-   JobFunding, MinActiveDutySeconds, `/employment unknown`; new: `Mode`,
-   `IntervalSeconds`, `JobOverrides`, `Salary.MinDutySeconds`, `/employment ledger`).
+1. **Docs cleanup:** done in 1.3.0 (`docs/PAYROLL.md`, current setting names).
 2. **Integration:**
-   - Internal server-only events `neon_employment:server:*`: employmentAdded,
-     employmentRemoved, gradeUpdated, primaryJobSwitched, clockedIn, clockedOut,
-     paycheckSettled, paycheckFailed. Use `TriggerEvent`, never net events.
-     Detect membership changes by diffing a per-player snapshot on job events and on app open.
+   - Server-only events `neon_employment:server:*`: done in 1.3.0
+     (`server/events.lua`, docs/EXPORTS.md). Not yet run on a live server.
    - Export API: GetPlayerJobs, GetActiveEmployment, GetDutyStatus,
      GetNextPaycheck, GetEarnings(cid, period), GetPaycheckHistory(cid, filters),
      GetDutyHours(cid, job), CanClockIn, ClockIn, ClockOut, GetPayrollStatus.

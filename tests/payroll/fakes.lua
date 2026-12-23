@@ -104,6 +104,7 @@ end
 function Cycles.store.saveAsync(cid, c, paused) save(cid, c, paused) end
 
 -- Sessions / summary / stats / sync
+RealSessions = Sessions -- used by the server event tests
 Sessions = {}
 function Sessions.DutyInWindow(cid, job, from, to)
     if FAIL.duty then return nil end
@@ -113,7 +114,7 @@ function Sessions.Touch() end
 function Sessions.Close(st) st.session = nil end
 function Sessions.ActiveSeconds() return 0 end
 SUMMARY_TOUCHES = 0
-Summary = { Touch = function() SUMMARY_TOUCHES = SUMMARY_TOUCHES + 1 end }
+Summary = { Touch = function() SUMMARY_TOUCHES = SUMMARY_TOUCHES + 1 end, DateOf = Summary.DateOf }
 Stats = { Invalidate = function() end }
 NOTIFY = {}
 Sync = {

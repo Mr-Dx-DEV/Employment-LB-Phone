@@ -12,7 +12,8 @@
       Bridge.GetCharacterName(src)          -> string
       Bridge.GetPrimaryJob(src)             -> JobState|nil
       Bridge.GetJobDef(name)                -> JobDef|nil
-      Bridge.GetMemberships(src)            -> { {name, grade}, ... } (authoritative)
+      Bridge.GetMemberships(src)            -> { {name, grade}, ... } (authoritative),
+                                            complete:boolean (false = the list could not be read in full)
       Bridge.SetPrimaryJob(src, name, grade)-> boolean
       Bridge.RemoveMembership(src, name)    -> boolean (resignation; caller verifies)
       Bridge.SetDuty(src, onDuty)           -> boolean

@@ -97,7 +97,7 @@ end
 
 function Bridge.GetMemberships(src)
     local p = getPlayer(src)
-    if not p or not p.PlayerData then return {} end
+    if not p or not p.PlayerData then return {}, false end
     local list, seen = {}, {}
     for name, grade in pairs(p.PlayerData.jobs or {}) do
         if Utils.IsValidJobName(name) then
@@ -109,7 +109,7 @@ function Bridge.GetMemberships(src)
     if primary and primary.name and not seen[primary.name] then
         list[#list + 1] = { name = primary.name, grade = tonumber(primary.grade and primary.grade.level) or 0 }
     end
-    return list
+    return list, true
 end
 
 function Bridge.SetPrimaryJob(src, name)

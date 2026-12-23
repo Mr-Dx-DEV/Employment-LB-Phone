@@ -55,9 +55,10 @@ Audit.Sanitize = function(detail) return sanitize(detail, 0) end
 ---@param detail table|nil
 ---@param actor string|nil system | player | admin:<name> | resource:<name>
 function Audit.Log(action, src, citizenid, detail, actor)
-    if not ServerConfig.Audit.Enabled then return end
     actor = actor or (src and 'player' or 'system')
     local clean = detail and sanitize(detail, 0) or nil
+    Events.Audit(action, citizenid, clean, actor)
+    if not ServerConfig.Audit.Enabled then return end
     local encoded = clean and json.encode(clean) or nil
     if encoded and #encoded > 4000 then encoded = encoded:sub(1, 4000) end
 

@@ -1,11 +1,11 @@
 # Testing
 
 Run these on a staging copy first. Use two characters (A, B) and an admin.
-Shorten `IntervalMinutes` to 1 and `MinActiveDutySeconds` to 10 while testing.
+Set `IntervalSeconds` to 60 and `Salary.MinDutySeconds` to 10 while testing.
 
 ## Automated checks done during the build
 
-* All 25 Lua files parse (luaparse, Lua 5.3 grammar).
+* All Lua files parse (luaparse, Lua 5.3 grammar).
 * `npm run build`: TypeScript strict type-check plus Vite production build pass.
 * UI rendered in headless Chrome (dark and light) at phone width with mock data.
 
@@ -28,8 +28,8 @@ In game, additionally check:
 
 ## 1. Start-up
 - [ ] Console: `started: framework=qb, membership=snipe-multijob, payroll=observe`.
-- [ ] Tables `neon_employment_*` exist; `neon_employment_meta.schema_version = 1`.
-- [ ] `/employment status` prints framework, membership, engine, db=ok.
+- [ ] Tables `neon_employment_*` exist; `neon_employment_meta.schema_version = 2`.
+- [ ] `/employment status` prints framework, membership, mode, db=ok.
 
 ## 2. Phone app
 - [ ] Employment app is installed by default; icon shows; opens inside LB Phone (no extra frame/status bar).
@@ -57,17 +57,17 @@ In game, additionally check:
 
 ## 5. Payroll - observe mode (default)
 - [ ] Wait for qb-core's paycheck: a `framework` row with `status = settled` appears; the earnings card updates live.
-- [ ] Countdown shows `Syncing` until the first framework paycheck of the session, then counts to the next one.
+- [ ] Countdown shows an estimate until the first framework paycheck of the session, then counts to the next one.
 - [ ] `TriggerServerEvent('QBCore:Server:OnJobUpdate', ...)` from a client changes nothing (state re-read).
 
-## 6. Payroll - neon mode (after patch 01)
-- [ ] Without the convar: console prints `REFUSED`, engine stays observe.
-- [ ] With `set qb_paycheck_enabled "false"`: engine active.
+## 6. Payroll - managed mode (after patch 01)
+- [ ] Without the convar: `/employment conflicts` shows a blocking `framework_paycheck` and activation is refused.
+- [ ] With `set qb_paycheck_enabled "false"` and `/employment activate confirm`: `status=active`.
 - [ ] Off duty: receives $200 every 7 min (bank), notification on the phone.
-- [ ] On duty (after `MinActiveDutySeconds`): receives the grade salary of the active job only.
+- [ ] On duty (after `Salary.MinDutySeconds`): receives the grade salary of the active job only.
 - [ ] Police/ambulance on duty: no on-duty pay, off-duty salary only.
 - [ ] Change the grade salary in jobs_creator: next paycheck uses the new amount.
-- [ ] Set the convar back to `"true"` at runtime: at qb-core's next paycheck the neon engine suspends itself; `/employment resume` refuses until it is off again.
+- [ ] Set the convar back to `"true"` at runtime: at qb-core's next paycheck managed payroll suspends itself; `/employment resume` refuses until it is off again.
 - [ ] Society funding with an empty account and `InsufficientFunds = 'skip'`: no pay, notification, audit row.
 - [ ] Stop MySQL briefly: no payment, warning in console, paid on the next retry with the same `idem_key`.
 - [ ] `SELECT idem_key, COUNT(*) FROM neon_employment_paychecks GROUP BY idem_key HAVING COUNT(*) > 1` returns nothing.
@@ -77,6 +77,13 @@ In game, additionally check:
 - [ ] Change `UtcOffsetMinutes` and confirm the chart's day boundaries move.
 - [ ] Statistics view: yesterday, last week, this month, on/off duty totals, paychecks, duty time, by job, recent list.
 
-## 8. Performance
+## 8. Server events
+Use a small test resource with an `AddEventHandler` for each event in EXPORTS.md.
+- [ ] Clock in, clock out, switch job: one `clockedIn` / `clockedOut` each, from the app and from `/duty`.
+- [ ] `restart neon_employment` while on duty: no new `clockedIn`.
+- [ ] Hire, promote and fire (boss menu and snipe-multijob): one matching job event each, and no `employmentRemoved` for a job the player still has.
+- [ ] Observe mode paycheck: one `paycheckSettled` with `engine = 'framework'`.
+
+## 9. Performance
 - [ ] `resmon 1`: neon_employment ~0.00 ms idle on client and server.
 - [ ] No network events while the app is closed and nothing changes.

@@ -6,9 +6,10 @@
 ---Employment list for an online player.
 exports('GetEmployment', function(src)
     src = tonumber(src)
-    if not src or not State.GetVerified(src) then return nil end
+    local st = src and State.GetVerified(src)
+    if not st then return nil end
     local jobs, primary = Membership.Get(src)
-    return { jobs = jobs, primary = primary }
+    return { citizenid = st.cid, jobs = jobs, primary = primary }
 end)
 
 ---Current duty state.
@@ -74,8 +75,36 @@ exports('GetPayrollState', function()
     }
 end)
 
+---When and what the player is paid next. The amount is a preview.
+exports('GetPayCycle', function(src)
+    src = tonumber(src)
+    local st = src and State.GetVerified(src)
+    if not st then return nil end
+    local p = Payroll.Describe(st)
+    return {
+        status = p.status,
+        timing = p.timing,                 -- exact | estimated | unknown
+        nextPayAt = p.nextPayAt,
+        intervalSeconds = p.intervalSeconds,
+        amount = p.salary,
+        kind = p.salaryKind,
+    }
+end)
+
+---The reporting day used by neon_employment_daily_earnings.
+exports('GetReportingDay', function()
+    return {
+        date = Summary.DateOf(Time.DayNumber()),
+        utcOffsetMinutes = tonumber(ServerConfig.Reporting.UtcOffsetMinutes) or 0,
+        timezone = ServerConfig.Reporting.TimezoneLabel,
+    }
+end)
+
 ---Ask the app to refresh a player (e.g. after hiring/firing in a boss menu).
 exports('RefreshPlayer', function(src)
     src = tonumber(src)
-    if src and State.Get(src) then Sync.Push(src) end
+    local st = src and State.Get(src)
+    if not st then return end
+    Sync.Push(src)
+    Events.CheckEmployment(st)
 end)

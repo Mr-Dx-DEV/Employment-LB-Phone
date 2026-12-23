@@ -4,6 +4,13 @@
 NOW = 1765400000 -- fixed test clock (UTC seconds)
 local realTime = os.time
 os.time = function(t) if t then return realTime(t) end return NOW end
+-- fengari prints the leading '!' (UTC) of a format string instead of using it.
+-- run.js sets TZ=UTC, so dropping it gives the right date.
+local realDate = os.date
+os.date = function(fmt, t)
+    if fmt and fmt:sub(1, 1) == '!' and fmt ~= '!*t' then fmt = fmt:sub(2) end
+    return realDate(fmt, t or NOW)
+end
 
 LOG = { errors = {}, warns = {}, audit = {} }
 function GetCurrentResourceName() return 'neon_employment' end
@@ -117,11 +124,12 @@ FAKE_EXPORTS = {
         GetShared = function(_, ns, name) return copy(JOBS[name]) end,
     },
 }
+OWN_EXPORTS = {} -- exports('Name', fn) of this resource
 exports = setmetatable({}, {
     __index = function(_, res)
         return FAKE_EXPORTS[res] or setmetatable({}, { __index = function(_, fn) return function() error(('no export %s.%s'):format(res, fn)) end end })
     end,
-    __call = function() end,
+    __call = function(_, name, fn) if type(name) == 'string' then OWN_EXPORTS[name] = fn end end,
 })
 
 function GetPlayers()
@@ -132,7 +140,11 @@ end
 function GetPlayerName(src) return 'player' .. tostring(src) end
 function GetPlayerPed(src) return PLAYERS[src] and src or 0 end
 function GetEntityCoords(ped) return PLAYERS[ped].pos end
-function TriggerEvent() end
+EMITTED = {} -- neon_employment:server:* events
+function TriggerEvent(name, data)
+    local short = name:match('^neon_employment:server:(.+)$')
+    if short then EMITTED[#EMITTED + 1] = { name = short, data = data } end
+end
 function TriggerClientEvent() end
 function AddEventHandler() end
 function RegisterNetEvent() end

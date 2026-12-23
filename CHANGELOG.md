@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased - 2026-12-12
+## 1.3.0 - Unreleased
+
+* Server events for other resources: clock in and out, paychecks, hired, fired,
+  promoted and active job changed (docs/EXPORTS.md). No client can trigger them
+  through this resource.
+* Server events for staff commands and for payroll suspending itself.
+* New exports `GetPayCycle` and `GetReportingDay`.
+* `GetEmployment` also returns the citizen ID.
+* `/employment clockout` is written to the audit log.
+* `RefreshPlayer` also checks the player's jobs for changes.
+* New docs/PAYROLL.md. Guides now use the current setting and command names.
+* Release ZIP includes LICENSE and THIRD-PARTY-NOTICES.md
+  (`scripts/package.sh`).
+* No database, config or UI changes.
+
+## 1.2.0 - 2026-12-14
 
 * Observe mode: the payday countdown shows an estimate from server start
   (qb-core starts its paycheck timer at boot) instead of "Not known"; the
