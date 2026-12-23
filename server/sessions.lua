@@ -32,6 +32,7 @@ function Sessions.Close(st, reason)
     if not DB.ready then return end
     local duration = closeRow(st.cid, s.id, s.startedAt, os.time(), reason)
     Audit.Log('duty_session_closed', st.src, st.cid, { job = s.job, duration = duration, reason = reason })
+    Events.Emit('clockedOut', st, { job = s.job, grade = s.grade, startedAt = s.startedAt, duration = duration, reason = reason })
 end
 
 local function open(st, job)
@@ -48,6 +49,7 @@ local function open(st, job)
     if id then
         st.session = { id = id, job = job.name, grade = job.grade, startedAt = now }
         Audit.Log('duty_session_opened', st.src, st.cid, { job = job.name, grade = job.grade })
+        Events.Emit('clockedIn', st, { job = job.name, jobLabel = job.label, grade = job.grade, startedAt = now })
     end
 end
 

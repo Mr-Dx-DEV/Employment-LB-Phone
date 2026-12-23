@@ -53,7 +53,7 @@ engine (7 minutes, $200 off-duty salary) follow
 * `ServerConfig.Reporting` - timezone offset and first day of the week
 * `ServerConfig.Duty` - cooldowns, login policy, clock-out on disconnect
 * `ServerConfig.Restrictions` - per-job clock-in rules
-* `ServerConfig.Payroll` - engine, interval, off-duty salary, excluded jobs,
+* `ServerConfig.Payroll` - mode, interval, off-duty salary, excluded jobs,
   funding, AFK, notifications
 * `ServerConfig.Admin.Ace` - permission for `/employment`
 
@@ -87,5 +87,5 @@ npm run icons       # re-render public/icon.png + icon-256.png from icon.svg
 
 * Idle: ~0.00 ms client and server (no per-frame loops, no polling).
 * Server: one scheduler thread that sleeps until the next due paycheck
-  (max 30 s), only in neon mode.
+  (max 30 s), only in managed mode.
 * Work happens on events (job/duty change, paycheck, app open).

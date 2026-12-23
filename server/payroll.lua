@@ -558,6 +558,12 @@ local function settle(st)
         kind = plan and plan.kind or 'none', amount = plan and plan.amount or 0,
         job = plan and plan.jobLabel or nil, reason = res.reason, dueAt = cycle.dueAt, at = os.time(),
     }
+    if plan and (res.status == 'settled' or res.status == 'failed' or res.status == 'unknown') then
+        Events.Emit(res.status == 'settled' and 'paycheckSettled' or 'paycheckFailed', st, {
+            id = res.id, engine = 'neon', status = res.status, reason = res.reason, kind = plan.kind,
+            amount = plan.amount, account = P.Account, funding = plan.funding, job = plan.job, jobLabel = plan.jobLabel,
+        })
+    end
     if res.status == 'settled' then
         if plan.kind == 'on_duty' then
             notify(src, L('paycheck_onduty', Utils.Money(plan.amount), plan.jobLabel))
@@ -707,6 +713,10 @@ function Payroll.OnMoney(src, account, amount, op, reason)
         status = 'settled', kind = kind, amount = math.floor(amount),
         job = def and def.label or job.label, dueAt = now, at = now,
     }
+    Events.Emit('paycheckSettled', st, {
+        engine = 'framework', status = 'settled', kind = kind, amount = math.floor(amount), account = account,
+        funding = 'framework', job = job.name, jobLabel = def and def.label or job.label,
+    })
 
     MySQL.insert([[
         INSERT IGNORE INTO neon_employment_paychecks

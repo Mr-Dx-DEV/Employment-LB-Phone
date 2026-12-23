@@ -43,6 +43,7 @@ local function reset()
     Payroll.fwLastAt = nil
     Bridge.GetMemberships = origMemberships
     THREADS = {}
+    EMITTED = {}
 end
 
 local function test(name, fn)
@@ -632,6 +633,176 @@ test('client cannot influence money: settlement reads only server state', functi
     check(audited('suspicious') ~= nil, 'forged amount rejected as suspicious')
     check(Payroll.fwLastAt == nil, 'forged event does not move the observe estimate')
     eq(bank(1), 1000, 'nothing paid')
+end)
+
+---------------------------------------------------------------------------
+-- Server events (server/events.lua)
+---------------------------------------------------------------------------
+local function emitted(name)
+    local out = {}
+    for _, e in ipairs(EMITTED) do if not name or e.name == name then out[#out + 1] = e.data end end
+    return out
+end
+
+---Player with a scripted membership list (the primary job is always added).
+local function withJobs(jobs)
+    local st = addPlayer(1, 'A', 'mechanic', 1, false)
+    local box = { jobs = jobs, complete = true }
+    Bridge.GetMemberships = function()
+        local list, primary = {}, PLAYERS[1].job
+        local seen = false
+        for name, grade in pairs(box.jobs) do
+            seen = seen or name == primary.name
+            list[#list + 1] = { name = name, grade = grade }
+        end
+        if not seen then list[#list + 1] = { name = primary.name, grade = primary.grade } end
+        if box.onRead then box.onRead() end
+        return list, box.complete
+    end
+    Events.CheckEmployment(st)
+    EMITTED = {}
+    return st, box
+end
+
+test('events: a paid paycheck is reported once with the paid amount', function()
+    local st = addPlayer(1, 'A', 'mechanic', 1, true)
+    DUTY['A:mechanic'] = 400
+    settleAt(st)
+    local e = emitted('paycheckSettled')
+    eq(#e, 1, 'one event')
+    eq(e[1].amount, 260, 'amount')
+    eq(e[1].job, 'mechanic', 'job')
+    eq(e[1].engine, 'neon', 'engine')
+    eq(e[1].citizenid, 'A', 'citizen id')
+    eq(e[1].source, 1, 'source')
+    eq(e[1].id, rowsFor('A')[1].id, 'ledger row')
+    eq(#emitted('paycheckFailed'), 0, 'no failure event')
+end)
+
+test('events: a rejected paycheck is reported as failed, not settled', function()
+    local st = addPlayer(1, 'A', 'unemployed', 0, false)
+    PLAYERS[1].addMode = 'throw_before'
+    settleAt(st)
+    local e = emitted('paycheckFailed')
+    eq(#e, 1, 'one failure event')
+    eq(e[1].status, 'failed', 'status')
+    eq(#emitted('paycheckSettled'), 0, 'not reported as paid')
+end)
+
+test('events: a listener that throws cannot break a paycheck', function()
+    local st = addPlayer(1, 'A', 'unemployed', 0, false)
+    local real = TriggerEvent
+    TriggerEvent = function() error('listener exploded') end
+    settleAt(st)
+    TriggerEvent = real
+    eq(bank(1), 1200, 'paid')
+    eq(rowsFor('A')[1].status, 'settled', 'settled')
+end)
+
+test('events: observe mode reports the framework paycheck, never a forged one', function()
+    Payroll.mode, Payroll.activated = 'observe', false
+    addPlayer(1, 'A', 'mechanic', 1, true)
+    Payroll.OnMoney(1, 'bank', 50000, 'add', 'paycheck')
+    eq(#emitted(), 0, 'forged amount is not reported')
+    Payroll.OnMoney(1, 'bank', 260, 'add', 'paycheck')
+    local e = emitted('paycheckSettled')
+    eq(#e, 1, 'one event')
+    eq(e[1].engine, 'framework', 'engine')
+    eq(e[1].amount, 260, 'amount')
+end)
+
+test('events: hired, promoted, switched and fired', function()
+    local st, box = withJobs({ mechanic = 1 })
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'no change, no event')
+
+    box.jobs = { mechanic = 1, taxi = 0 }
+    Events.CheckEmployment(st)
+    eq(#emitted(), 1, 'hired: one event')
+    eq(emitted('employmentAdded')[1].job, 'taxi', 'hired: job')
+
+    EMITTED = {}
+    PLAYERS[1].job.grade, box.jobs = 2, { mechanic = 2, taxi = 0 }
+    Events.CheckEmployment(st)
+    eq(#emitted(), 1, 'promoted: one event')
+    eq(emitted('gradeUpdated')[1].grade, 2, 'promoted: grade')
+    eq(emitted('gradeUpdated')[1].previousGrade, 1, 'promoted: previous grade')
+
+    EMITTED = {}
+    PLAYERS[1].job = { name = 'taxi', grade = 0, onduty = false }
+    Events.CheckEmployment(st)
+    eq(#emitted(), 1, 'switched: one event')
+    eq(emitted('primaryJobSwitched')[1].previousJob, 'mechanic', 'switched: previous job')
+
+    EMITTED, box.jobs = {}, { taxi = 0 }
+    Events.CheckEmployment(st)
+    eq(#emitted(), 1, 'fired: one event')
+    eq(emitted('employmentRemoved')[1].job, 'mechanic', 'fired: job')
+end)
+
+test('events: a failed or late membership read never looks like a firing', function()
+    local st, box = withJobs({ mechanic = 1, taxi = 0 })
+    box.jobs, box.complete = {}, false
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'incomplete read')
+
+    box.complete, box.onRead = true, function() error('db down') end
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'read error')
+
+    -- The provider writes the row between the first and the second read.
+    box.onRead = function() box.jobs = { mechanic = 1, taxi = 0 } end
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'late write')
+    eq(#LOG.errors, 0, 'no errors')
+end)
+
+test('events: stopping snipe-multijob is not reported as losing jobs', function()
+    RESOURCES['snipe-multijob'] = 'started'
+    local st, box = withJobs({ mechanic = 1, taxi = 0 })
+    RESOURCES['snipe-multijob'], box.jobs = 'stopped', {}
+    Events.CheckEmployment(st)
+    RESOURCES['snipe-multijob'], box.jobs = 'started', { mechanic = 1, taxi = 0 }
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'no events')
+end)
+
+test('events: another character on the same source gets no events of the first', function()
+    local st, box = withJobs({ mechanic = 1, taxi = 0 })
+    box.jobs = { mechanic = 1 }
+    box.onRead = function() PLAYERS[1].citizenid = 'B' end
+    Events.CheckEmployment(st)
+    eq(#emitted(), 0, 'no events')
+end)
+
+test('events: clock in and out follow the duty session', function()
+    local st = addPlayer(1, 'A', 'mechanic', 1, true)
+    local fakeSessions, insert, update, single = Sessions, DB.insert, DB.update, DB.single
+    Sessions = RealSessions
+    DB.insert = function() return 7 end
+    DB.update = function() return 1 end
+    local ok, err = pcall(function()
+        Sessions.Reconcile(st)
+        Sessions.Reconcile(st)
+        eq(#emitted('clockedIn'), 1, 'clocked in once')
+        eq(emitted('clockedIn')[1].job, 'mechanic', 'job')
+        NOW = NOW + 300
+        PLAYERS[1].job.onduty = false
+        Sessions.Reconcile(st)
+        Sessions.Reconcile(st)
+        eq(#emitted('clockedOut'), 1, 'clocked out once')
+        eq(emitted('clockedOut')[1].duration, 300, 'duration')
+        eq(emitted('clockedOut')[1].reason, 'clock_out', 'reason')
+
+        -- Resource restart while on duty: the open session continues.
+        EMITTED = {}
+        PLAYERS[1].job.onduty = true
+        DB.single = function() return { id = 7, started_at = NOW - 60 } end
+        Sessions.Reconcile(st)
+        eq(#emitted('clockedIn'), 0, 'a resumed session is not a new clock-in')
+    end)
+    Sessions, DB.insert, DB.update, DB.single = fakeSessions, insert, update, single
+    if not ok then error(err, 0) end
 end)
 
 print(('%d checks passed, %d failed, %d scenarios'):format(T.passed, T.failed, #T.names))

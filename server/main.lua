@@ -50,6 +50,7 @@ Bridge.On('loaded', function(src)
         st.job = Bridge.GetPrimaryJob(src)
         State.Save(st)
         Sync.Push(src)
+        Events.CheckEmployment(st)
     end)
 end)
 
@@ -104,12 +105,14 @@ Bridge.On('job', function(src)
         st.job = Bridge.GetPrimaryJob(src)
         State.Save(st)
         Sync.Push(src)
+        Events.CheckEmployment(st)
     end)
 end)
 
 Bridge.On('groups', function(src)
     if not started then return end
     Sync.Push(src)
+    Events.CheckEmployment(State.GetVerified(src))
 end)
 
 Bridge.On('money', function(src, account, amount, op, reason)
@@ -153,6 +156,7 @@ CreateThread(function()
     for _, st in pairs(State.players) do
         Sessions.Reconcile(st)
         State.Save(st)
+        Events.CheckEmployment(st)
     end
 
     started = true

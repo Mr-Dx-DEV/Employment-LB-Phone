@@ -111,13 +111,14 @@ end
 
 function Bridge.GetMemberships(src)
     local p = getPlayer(src)
-    if not p or not p.PlayerData then return {} end
+    if not p or not p.PlayerData then return {}, false end
     local cid = p.PlayerData.citizenid
     local primary = p.PlayerData.job
-    local list, seen = {}, {}
+    local list, seen, complete = {}, {}, true
 
     if snipeActive() then
         local rows = MySQL.query.await('SELECT job, MAX(grade) AS grade FROM snipe_multijob WHERE identifier = ? GROUP BY job', { cid })
+        complete = rows ~= nil
         for _, row in ipairs(rows or {}) do
             if Utils.IsValidJobName(row.job) and not seen[row.job] then
                 seen[row.job] = true
@@ -138,7 +139,7 @@ function Bridge.GetMemberships(src)
         end
     end
 
-    return list
+    return list, complete
 end
 
 function Bridge.SetPrimaryJob(src, name, grade)

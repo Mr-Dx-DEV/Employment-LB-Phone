@@ -15,33 +15,33 @@ outside, so activation needs one small, reviewed change to qb-core.
    ```cfg
    set qb_paycheck_enabled "false"
    ```
-4. In `config/server.lua`: `ServerConfig.Payroll.Engine = 'neon'`.
-5. Restart the server. The console must show
-   `Payroll engine active (framework paycheck: disabled by patch 01 ...)`.
-   If it prints `Payroll engine "neon" REFUSED`, the patch or convar is
-   missing and the resource stays in observe mode (nothing is paid twice).
-6. `/employment status` shows the engine, the framework paycheck state and
-   whether payroll is suspended.
+4. In `config/server.lua`: `ServerConfig.Payroll.Mode = 'managed'`.
+5. Restart the server and run `/employment conflicts`. Nothing is paid while an
+   entry is marked `[BLOCKING]`: a missing patch or convar shows up here as
+   `framework_paycheck`.
+6. Run `/employment activate confirm`. `/employment status` must show
+   `status=active`. All settings are explained in [PAYROLL.md](PAYROLL.md).
 
-**Self-protection:** while the neon engine is active, any money added with
-the reason `paycheck` (qb-core's own payroll) immediately suspends the
-neon engine, persistently, until an admin runs `/employment resume` (which
+**Self-protection:** while managed payroll is active, any money added with
+the reason `paycheck` (qb-core's own payroll) immediately suspends
+it, persistently, until an admin runs `/employment resume` (which
 re-checks that the framework paycheck is off).
 
-**Rollback:** set `Engine = 'observe'` (or `'off'`), remove the convar or
+**Rollback:** run `/employment deactivate confirm`, set `Mode = 'observe'`
+(or `'disabled'`), remove the convar or
 set it to `"true"`, restart. qb-core's payroll resumes. Patch 01 can stay
 in place; it changes nothing while the convar is `"true"`.
 
-### What the engines pay
+### What the modes pay
 
-| | qb-core (current) | neon_employment `observe` | neon_employment `neon` |
+| | qb-core | neon_employment `observe` | neon_employment `managed` |
 |---|---|---|---|
 | Who pays | qb-core | qb-core | neon_employment |
-| Interval | 50 min (`PayCheckTimeOut`) | same, shown in app | 7 min (configurable, per-job overrides) |
+| Interval | `PayCheckTimeOut` | same, shown in app | 7 min (`IntervalSeconds`) |
 | On duty | grade payment | recorded | grade payment of the **active** job only |
 | Off duty | grade payment only if job has `offDutyPay` | recorded | flat `OffDuty.Amount` ($200), eligibility configurable |
 | Police / EMS | grade payment | recorded | excluded (nn department payroll pays); off-duty salary still applies |
-| Statistics | - | settled framework paychecks | settled neon paychecks |
+| Statistics | - | settled framework paychecks | settled managed paychecks |
 
 ## snipe-multijob (membership)
 
@@ -77,7 +77,7 @@ in place; it changes nothing while the convar is `"true"`.
 
 * Jobs created in jobs_creator are injected into qb-core and are read through
   `exports['qb-core']:GetShared('Jobs', name)`, so salary edits from its boss
-  menu apply to the next neon paycheck automatically.
+  menu apply to the next managed paycheck automatically.
 * `DEFAULT_DUTY_STATUS = true` (integrations/sv_integrations.lua) puts players
   on duty at join. Combined with qb-core `ForceJobDefaultDutyAtLogin = true`,
   this decides login duty. If you want `ServerConfig.Duty.LoginPolicy = 'off'`
@@ -92,28 +92,28 @@ in place; it changes nothing while the convar is `"true"`.
 button and nn police/EMS timeclocks can all change duty. neon_employment:
 * tracks sessions and pays based on the real framework duty state,
 * enforces restrictions only on its own clock-in path,
-* requires `MinActiveDutySeconds` of continuous duty before a paycheck counts
-  as on-duty (blocks toggling duty just before payday).
+* requires `Salary.MinDutySeconds` on duty in the job during the cycle before a
+  paycheck counts as on-duty (blocks toggling duty just before payday).
 
 If you need restrictions enforced everywhere, disable the other duty toggles
 or route them through `exports.neon_employment:ClockIn(source, job)`.
 
 ## nn_policejob / nn_ambulancejob
 
-Both run their own timeclock and weekly payroll. `ExcludedJobs` defaults to
-`police` and `ambulance`, so neon_employment never pays them on-duty salary.
-If your department job names differ, update `ExcludedJobs`.
+Both run their own timeclock and weekly payroll. Their jobs are listed in
+`KnownPayrollSystems`, so neon_employment never pays them on-duty salary.
+If your department job names differ, update `jobs` there.
 
 ## Society funding
 
-`ServerConfig.Payroll.Funding = 'society'` (or per job in `JobFunding`) takes
+`Payroll.Funding.Default = 'society'` (or `funding` per job in `JobOverrides`) takes
 on-duty pay from the job's society account. Adapters:
 
 | Adapter | Calls | Status |
 |---|---|---|
 | `qb-management` | `exports['qb-management']:RemoveMoney(job, amount)` -> bool, `AddMoney(job, amount)` for refunds | verified in installed qb-management 2.1.0 (its own `management_funds`) |
 | `dc_banking` | `exports.dc_banking:RemoveSocietyMoney(job, amount, reason)`, `AddSocietyMoney(...)` | **signature unverified** (escrowed, undocumented). Test before use. |
-| `custom` | `ServerConfig.Payroll.CustomSociety.remove/add` | your code |
+| `custom` | `ServerConfig.Payroll.Funding.Custom.balance/remove/add` | your code |
 
 The society is charged only after the idempotency check, and refunded if the
 player credit fails.

@@ -12,7 +12,7 @@ A free, open-source LB Phone app for **QBCore** and **QBox** servers.
 [![QBCore](https://img.shields.io/badge/QBCore-supported-2ea44f?style=for-the-badge)](#-requirements)
 [![QBox](https://img.shields.io/badge/QBox-supported-2ea44f?style=for-the-badge)](#-requirements)
 <br>
-[![Version](https://img.shields.io/badge/version-1.2.0-60D89D?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-60D89D?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Price](https://img.shields.io/badge/price-free-F3BC5C?style=flat-square)](#-installation)
 [![No escrow](https://img.shields.io/badge/escrow-none-lightgrey?style=flat-square)](#-why-employment)
@@ -92,8 +92,8 @@ server's economy.
 ### 💵 Payroll
 - **Observe mode** (default) records the framework's own paychecks and shows
   them in the app.
-- **Neon mode** is a full payroll engine: a configurable interval, an
-  off-duty salary (default $200), the grade salary on duty, intervals per job,
+- **Managed mode** is a full payroll engine: a configurable interval, an
+  off-duty salary (default $200), the grade salary on duty, rules per job,
   government or society funding, an AFK rule and notifications.
 - It detects a running framework payroll and refuses to pay alongside it.
 - Statistics come from settled transactions only, in a reporting timezone you
@@ -167,7 +167,8 @@ server's economy.
 |---|---|
 | [INSTALLATION.md](docs/INSTALLATION.md) | Requirements, install, configuration, UI build |
 | [INTEGRATION.md](docs/INTEGRATION.md) | Payroll activation, snipe-multijob, jobs_creator, police/EMS, society, LB Phone, QBox |
-| [EXPORTS.md](docs/EXPORTS.md) | Server exports, admin commands, events |
+| [PAYROLL.md](docs/PAYROLL.md) | Payroll modes, activation, pay rules, records |
+| [EXPORTS.md](docs/EXPORTS.md) | Server exports, admin commands, server events |
 | [SECURITY.md](docs/SECURITY.md) | Security model |
 | [TESTING.md](docs/TESTING.md) | Test checklist |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common problems |
@@ -182,6 +183,14 @@ Other resources can read and control duty through server exports:
 local employment = exports.neon_employment:GetEmployment(source)
 local ok, message = exports.neon_employment:ClockIn(source, 'police')
 exports.neon_employment:ClockOut(source)
+```
+
+They can also listen to server events for duty, paychecks and job changes:
+
+```lua
+AddEventHandler('neon_employment:server:clockedIn', function(data)
+    print(data.citizenid, data.job)
+end)
 ```
 
 See [docs/EXPORTS.md](docs/EXPORTS.md) for the full list.
@@ -212,7 +221,7 @@ neon_employment/
 <details>
 <summary><b>Will it pay players twice next to my current payroll?</b></summary>
 
-No. It starts in observe mode and pays nothing. In neon mode it detects the
+No. It starts in observe mode and pays nothing. In managed mode it detects the
 framework's paycheck and suspends itself instead of paying twice.
 </details>
 
@@ -249,6 +258,8 @@ owners find it.
 
 Released under the [MIT License](LICENSE). You may use, change and share it,
 including on commercial servers, as long as you keep the copyright notice.
+React and the Inter font have their own licenses, see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 <div align="center">
 

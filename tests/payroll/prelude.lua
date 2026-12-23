@@ -132,7 +132,11 @@ end
 function GetPlayerName(src) return 'player' .. tostring(src) end
 function GetPlayerPed(src) return PLAYERS[src] and src or 0 end
 function GetEntityCoords(ped) return PLAYERS[ped].pos end
-function TriggerEvent() end
+EMITTED = {} -- neon_employment:server:* events
+function TriggerEvent(name, data)
+    local short = name:match('^neon_employment:server:(.+)$')
+    if short then EMITTED[#EMITTED + 1] = { name = short, data = data } end
+end
 function TriggerClientEvent() end
 function AddEventHandler() end
 function RegisterNetEvent() end

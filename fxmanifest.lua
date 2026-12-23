@@ -5,7 +5,7 @@ lua54 'yes'
 name 'neon_employment'
 author 'Tanvir Anjum Neon'
 description 'Employment - Los Santos Labor Office: multijob, duty management and payroll for LB Phone'
-version '1.2.0'
+version '1.3.0'
 
 shared_scripts {
     '@ox_lib/init.lua',
@@ -24,6 +24,7 @@ server_scripts {
     'server/audit.lua',
     'server/time.lua',
     'server/state.lua',
+    'server/events.lua',
     'server/membership.lua',
     'server/summary.lua',
     'server/sessions.lua',

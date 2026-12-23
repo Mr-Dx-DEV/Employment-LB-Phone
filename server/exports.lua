@@ -77,5 +77,8 @@ end)
 ---Ask the app to refresh a player (e.g. after hiring/firing in a boss menu).
 exports('RefreshPlayer', function(src)
     src = tonumber(src)
-    if src and State.Get(src) then Sync.Push(src) end
+    local st = src and State.Get(src)
+    if not st then return end
+    Sync.Push(src)
+    Events.CheckEmployment(st)
 end)

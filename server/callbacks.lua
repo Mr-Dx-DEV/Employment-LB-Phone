@@ -69,6 +69,7 @@ guard('neon_employment:appState', function(src, open)
     local st = State.Get(src)
     if not st then return { ok = false } end
     st.appOpen = open == true
+    if st.appOpen then Events.CheckEmployment(st) end
     -- Reopened after changes while it was closed: send fresh data now.
     if st.appOpen and st.dirty then
         st.dirty = false

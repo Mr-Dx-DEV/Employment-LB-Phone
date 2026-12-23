@@ -17,6 +17,9 @@
   money, grades, jobs or paychecks. The only membership-changing callback
   is `resign`. It is disabled by default, only removes the caller's own
   membership, and is authorised and verified on the server.
+* **Server events** (`neon_employment:server:*`) are sent locally and never
+  registered as net events. Nothing in this resource listens to them. Listeners
+  must use `AddEventHandler`, never `RegisterNetEvent`.
 * **Read-only queries**: `getEarnings` and `getHistory` accept only
   whitelisted range and status keys and a bounded page number. They only
   ever read the caller's own citizen id, which the server takes from its
@@ -36,10 +39,10 @@
   the same key.
 * **Crash safety**: pending row -> money -> settled. Rows left pending are set
   to `unknown` at start and never re-paid automatically
-  (`/employment unknown`, `/employment resolve`).
+  (`/employment ledger unknown`, `/employment resolve`).
 * **Database failure**: no row = no payment. The same due time is retried
   every 30 s. Callbacks refuse actions while the database is unavailable.
-* **Single payroll engine**: neon mode refuses to start while the framework
+* **Single payroll engine**: managed mode refuses to pay while the framework
   paycheck is enabled and suspends itself (persistently) if one is observed.
 * **SQL**: parameterised queries only. The migration runner refuses
   `DROP`/`TRUNCATE`/`DELETE`/`ALTER`.
@@ -54,7 +57,7 @@
 
 * `QBCore:ToggleDuty` (qb-core) and other duty toggles bypass this app's
   clock-in restrictions. Payroll still follows the real duty state and
-  requires `MinActiveDutySeconds` of continuous duty.
+  requires `Salary.MinDutySeconds` on duty in the job during the cycle.
 * In observe mode the amounts are paid by qb-core; neon_employment only records
   them.
 * DC Banking society exports are unverified (see INTEGRATION.md).

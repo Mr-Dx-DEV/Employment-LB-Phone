@@ -32,6 +32,8 @@ local function finish(st, ok, msg, action, detail)
         -- The payroll cycle is intentionally NOT touched by job/duty changes.
         State.Save(st)
         Sync.Push(st.src)
+        -- Leaving a job that is not the primary one fires no framework event.
+        Events.CheckEmployment(st)
     end
     if action then
         detail = detail or {}
