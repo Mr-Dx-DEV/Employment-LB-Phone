@@ -7,6 +7,7 @@
   through this resource.
 * Server events for staff commands and for payroll suspending itself.
 * New exports `GetPayCycle` and `GetReportingDay`.
+* `GetEmployment` also returns the citizen ID.
 * `/employment clockout` is written to the audit log.
 * `RefreshPlayer` also checks the player's jobs for changes.
 * New docs/PAYROLL.md. Guides now use the current setting and command names.

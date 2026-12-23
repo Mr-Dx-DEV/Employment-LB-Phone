@@ -838,6 +838,7 @@ test('exports: pay cycle and reporting day', function()
     eq(c.intervalSeconds, 420, 'interval')
     check(c.amount > 0, 'amount')
     eq(OWN_EXPORTS.GetPayCycle(99), nil, 'unknown player')
+    eq(OWN_EXPORTS.GetEmployment(1).citizenid, 'A', 'citizen id')
     PLAYERS[1].citizenid = 'B'
     eq(OWN_EXPORTS.GetPayCycle(1), nil, 'another character on the source')
 

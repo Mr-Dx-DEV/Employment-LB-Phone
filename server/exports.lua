@@ -6,9 +6,10 @@
 ---Employment list for an online player.
 exports('GetEmployment', function(src)
     src = tonumber(src)
-    if not src or not State.GetVerified(src) then return nil end
+    local st = src and State.GetVerified(src)
+    if not st then return nil end
     local jobs, primary = Membership.Get(src)
-    return { jobs = jobs, primary = primary }
+    return { citizenid = st.cid, jobs = jobs, primary = primary }
 end)
 
 ---Current duty state.

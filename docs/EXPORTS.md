@@ -3,7 +3,7 @@
 All exports are server-side. Clients cannot call them.
 
 ### `GetEmployment(source)`
-Returns `{ jobs = Job[], primary = JobState }` or `nil` if the character is
+Returns `{ citizenid, jobs = Job[], primary = JobState }` or `nil` if the character is
 not loaded.
 
 `Job = { name, label, type, grade, gradeName, gradeValid, payment, isboss, icon, active, onDuty, excluded, intervalMinutes }`
